@@ -81,7 +81,7 @@ const LOOKS = {
   mood: ['#f2ffe6', 'bright', { pattern: 'aura', colors: ['#03281e', '#067a50', '#a5e02a', '#e9ffb0'], object: 'bubble', tint: ['#cdf545', '#0c1a10'], at: [0.2, 0.47, 0.27], fade: [0.1, 0.7] }],
   searches: ['#f6f3ea', 'night', { pattern: 'checks', colors: ['#0b0b0d', '#0b0b0d', '#cdf545', '#cdf545'], object: 'lens', tint: ['#f2ede2', '#9cc4ff'], material: 1, at: [0.24, 0.6, 0.3], fade: [0.62, 0.84] }],
   words: ['#160603', 'hype', { pattern: 'silk', colors: ['#ff4a1c', '#e02d05', '#ff6a35', '#ffb08a'], fade: [-0.6, 2.2] }],
-  shares: ['#ffffff', 'tender', { pattern: 'silk', colors: ['#0b3fe0', '#1a63ff', '#79b8ff', '#ffffff'], object: 'plane', tint: ['#ffffff', '#ffd23a'], at: [0.14, 0.2, 0.5], fade: [0.24, 0.52] }],
+  shares: ['#ffffff', 'tender', { pattern: 'silk', colors: ['#0b3fe0', '#1a63ff', '#79b8ff', '#ffffff'], object: 'plane', tint: ['#ffd21f', '#ff6a1f'], at: [0.12, 0.115, 0.42], fade: [0.24, 0.52] }],
   months: ['#121014', 'hype', { pattern: 'aura', colors: ['#f4ead8', '#f4ead8', '#f9d9c4', '#fff8ea'] }],
   reveal: ['#fff3dc', 'hype', { pattern: 'vortex', colors: ['#08070c', '#1c27b8', '#8c1d3f', '#3d2b8f'] }],
   end: ['#fff4e2', 'bright', { pattern: 'bands', colors: ['#0b0a0c', '#2340ff', '#ff9ac8', '#cdf545'], fade: [0.66, 0.92] }],
