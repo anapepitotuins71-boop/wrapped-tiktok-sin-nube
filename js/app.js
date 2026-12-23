@@ -1,12 +1,13 @@
 import { readExport, normalize } from './parse.js';
 import { computeStats, years } from './stats.js';
 import { demoExport } from './demo.js';
-import { buildSlides, renderSlide, h } from './slides.js';
+import { buildSlides, renderSlide, formatters, h } from './slides.js';
+import { voice } from './voice.js';
 import { drawCard } from './card.js';
 import { languages, pageEn } from './i18n.js';
 import { fillRibbons, popOnScroll, tiltPhones, lean } from './motion.js';
 import { splitWords } from './slides.js';
-import { artCanvas } from './art.js';
+import { artCanvas, warm } from './art.js';
 import { sound } from './sound.js';
 
 const $ = (id) => document.getElementById(id);
@@ -21,7 +22,6 @@ let index = 0;
 let elapsed = 0;
 let paused = false;
 let held = false;
-let isDemo = false;
 let last = 0;
 let still = false;
 let muted = false;
@@ -60,7 +60,7 @@ function startPreview() {
   const number = new Intl.NumberFormat(t().locale, { useGrouping: 'always' });
   const chips = [
     `${number.format(totals.videos)} ${t().card.videos}`,
-    t().characters[totals.character][0],
+    voice(totals, t(), formatters(t())).name,
     `${totals.streak} ${t().card.streak}`,
   ];
   document.querySelectorAll('.chip').forEach((chip, n) => { chip.textContent = chips[n]; });
@@ -91,7 +91,6 @@ async function load(files) {
   try {
     await new Promise((r) => setTimeout(r, 30)); // let the message paint
     data = await readExport([...files]);
-    isDemo = false;
     $('status').textContent = '';
     open();
   } catch (error) {
@@ -128,13 +127,13 @@ function restart() {
 }
 
 function go(to) {
+  if (!slides.length) return; // the player is closed
   const next = Math.max(0, Math.min(slides.length - 1, to));
   if (to !== next && next === index) return; // already at the first or last story
   index = next;
   elapsed = 0;
   const stage = $('stage');
   const node = renderSlide(slides[index]);
-  if (isDemo) node.append(h('p', { class: 'demo-note', text: t().demoNote }));
   stage.append(node);
   countUp(node, slides[index].countdown);
   sound.mood(slides[index].mood);
@@ -142,7 +141,11 @@ function go(to) {
   else sound.swoosh();
   // Keep the previous story underneath while the new one wipes in.
   while (stage.children.length > 2) stage.firstChild.remove();
-  if (stage.children.length === 2) stage.firstChild.inert = true;
+  if (stage.children.length === 2) {
+    stage.firstChild.inert = true;
+    stage.firstChild.classList.add('under'); // its art can rest
+  }
+  if (slides[index + 1]) setTimeout(() => slides[index + 1] && warm(slides[index + 1].art), 900);
   [...$('bars').children].forEach((bar, i) => bar.style.setProperty('--p', i < index ? 1 : 0));
 }
 
@@ -191,8 +194,8 @@ function save(blob, name) {
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
-function ending() {
-  const [heading, image, share, json, again, erase, note] = t().end;
+function ending(v) {
+  const [heading, image, share, json, again, erase] = t().end;
   const name = `wrapped-${stats.year}`;
   const button = (text, onclick, cls = 'btn') => h('button', { type: 'button', class: cls, text, onclick });
   const canShare = navigator.canShare?.({ files: [new File([], 'a.png', { type: 'image/png' })] });
@@ -204,9 +207,10 @@ function ending() {
   const number = new Intl.NumberFormat(t().locale, { useGrouping: 'always' });
   const tile = (value, label) => h('p', {}, h('b', { text: number.format(value) }), h('span', { text: label }));
   return [
+    h('p', { class: 'feel', text: v.say('bye', 'any') }),
     h('h2', { class: 'title', text: heading }),
-    h('p', { class: 'farewell', text: t().characters[stats.character][0] }),
-    h('div', { class: 'bento' },
+    h('p', { class: 'farewell', text: v.name }),
+    h('div', { class: 'totals' },
       tile(stats.videos, t().card.videos),
       tile(Math.round(stats.minutes / 60), t().card.hours),
       tile(stats.likes, t().card.likes),
@@ -221,7 +225,6 @@ function ending() {
       button(again, () => go(0)),
       button(erase, () => $('player').close()),
     ),
-    h('p', { class: 'small', text: note }),
   ];
 }
 
@@ -230,7 +233,6 @@ $('file').addEventListener('change', (e) => load(e.target.files));
 $('demo').addEventListener('click', () => {
   sound.start();
   data = normalize([demoExport(new Date().getFullYear())]);
-  isDemo = true;
   open();
 });
 $('lang').addEventListener('click', () => { lang = lang === 'es' ? 'en' : 'es'; applyLanguage(); });
@@ -296,7 +298,10 @@ addEventListener('drop', (e) => {
 
 applyLanguage();
 popOnScroll();
-document.querySelector('.hero').prepend(artCanvas('blobs', ['#1d1a2b', '#08070a'], ['#2340ff', '#ff4a1c'], 'hero'));
+const backdrop = (selector, art) => document.querySelector(selector).prepend(artCanvas(art));
+backdrop('.hero', { pattern: 'silk', colors: ['#08070c', '#1a0b2e', '#c81e3c', '#ff9a5a'], fade: [-1, -0.5] });
+backdrop('.how', { pattern: 'silk', colors: ['#0a1466', '#1a2bff', '#4f6bff', '#c9d3ff'], fade: [-0.4, 1.3], offset: 20 });
+backdrop('.privacy', { pattern: 'aura', colors: ['#d5ff3a', '#b4e61e', '#ecff8f', '#ffffff'] });
 document.querySelectorAll('.how li, .lists > div').forEach((card) => lean(card, 14));
 lean($('player').querySelector('.shell'), 7);
 tiltPhones(document.querySelector('.hero'), document.querySelector('.deck'));

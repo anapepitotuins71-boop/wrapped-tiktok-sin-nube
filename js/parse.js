@@ -8,7 +8,7 @@
 import { listEntries, readText } from './zip.js';
 
 const SECTIONS = {
-  watch:     { in: ['Watch History', 'Video Browsing History'], list: 'VideoList' },
+  watch:     { in: ['Watch History', 'Video Browsing History'], list: 'VideoList', text: ['Post Title', 'PostTitle', 'Title', 'Caption', 'Description'] },
   likes:     { in: ['Like List'], list: 'ItemFavoriteList' },
   favorites: { in: ['Favorite Videos'], list: 'FavoriteVideoList' },
   sounds:    { in: ['Favorite Sounds'], list: 'FavoriteSoundList' },
@@ -62,7 +62,7 @@ export function normalize(raws) {
         const t = parseDate(pick(entry, 'Date'));
         if (t === null) continue;
         const link = String(pick(entry, 'Link') ?? pick(entry, 'VideoLink') ?? pick(entry, 'UserName') ?? '');
-        const text = spec.text ? String(pick(entry, spec.text[0]) ?? '').trim() : '';
+        const text = (spec.text ?? []).map((name) => pick(entry, name)).filter((v) => typeof v === 'string').join(' ').trim();
         const id = `${t}|${link}|${text}`;
         if (seen.has(id)) continue;
         seen.add(id);

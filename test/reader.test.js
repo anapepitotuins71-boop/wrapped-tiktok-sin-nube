@@ -99,3 +99,34 @@ test('the demo goes through the same reader', () => {
   assert.equal(years(data)[0], 2026);
   assert.ok(computeStats(data, 2026).videos > 5000);
 });
+
+test('the character combines the two strongest habits', () => {
+  const s = computeStats(normalize([demoExport(2026)]), 2026);
+  assert.notEqual(s.character, s.second);
+  const quiet = computeStats(normalize([{ 'Your Activity': { 'Watch History': { VideoList: [{ Date: '2026-03-04 18:00:00', Link: 'a' }] } } }]), 2026);
+  assert.equal(quiet.character, 'calm');
+});
+
+test('words come from video titles when the export has them', () => {
+  const titled = normalize([{ 'Your Activity': { 'Watch History': { VideoList: [
+    { Date: '2026-03-04 18:00:00', Link: 'a', Title: 'Receta de lentejas #fyp' },
+    { Date: '2026-03-04 18:01:00', Link: 'b', Title: 'Otra receta para hoy https://x.y/z' },
+  ] } } }]);
+  const s = computeStats(titled, 2026);
+  assert.equal(s.wordsFrom, 'videos');
+  assert.deepEqual(s.words[0], { value: 'receta', count: 2 });
+  assert.equal(computeStats(normalize([current]), 2026).wordsFrom, 'yours');
+});
+
+test('every line and character exists in both languages', async () => {
+  const { voice } = await import('../js/voice.js');
+  const { languages } = await import('../js/i18n.js');
+  const f = { num: String, span: String };
+  const s = computeStats(normalize([demoExport(2026)]), 2026);
+  for (const t of Object.values(languages)) {
+    for (const character of ['owl', 'early', 'marathon', 'skipper', 'heart', 'chatter', 'detective', 'collector', 'messenger', 'weekend', 'loyal', 'calm']) {
+      const v = voice({ ...s, character }, t, f);
+      assert.ok(v.name.length > 5 && !/undefined|\{/.test(v.name + v.line + v.proof));
+    }
+  }
+});

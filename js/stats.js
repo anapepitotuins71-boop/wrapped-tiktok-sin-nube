@@ -81,18 +81,35 @@ function emojisOf(comments) {
   return top(found, 3);
 }
 
-function characterOf(s) {
-  // Each score is "how far past ordinary" a habit is; the strongest wins.
-  const scores = {
+// Each score is "how far past ordinary" a habit is. The strongest names the
+// character and the runner-up gives it its adjective.
+function traitsOf(s) {
+  const per = (n) => n / Math.max(s.videos, 1);
+  return Object.entries({
     owl: s.nightShare / 0.18,
+    early: s.earlyShare / 0.3,
     marathon: (s.longest?.seconds ?? 0) / 3600,
     skipper: s.skipShare / 0.35,
     heart: s.likeRate / 0.12,
-    chatter: s.comments / Math.max(s.videos, 1) / 0.01,
-    detective: s.searches / Math.max(s.videos, 1) / 0.02,
-  };
-  const [name, score] = Object.entries(scores).sort((a, b) => b[1] - a[1])[0];
-  return score >= 1 ? name : 'calm';
+    chatter: per(s.comments) / 0.01,
+    detective: per(s.searches) / 0.02,
+    collector: per(s.favorites) / 0.02,
+    messenger: per(s.shares) / 0.02,
+    weekend: s.weekendShare / 0.45,
+    loyal: s.streak / 45,
+  }).sort((a, b) => b[1] - a[1]);
+}
+
+const STOP = new Set(('para pero como este esta esto estos estas porque cuando donde quien todo toda todos todas nada algo muy más menos tiene tengo eres está están estoy ' +
+  'unos unas sobre entre desde hasta también solo sólo cada otro otra aquí allí bien hace hacer puedo puede hola gracias mucho mucha ellos ellas usted ustedes nosotros ' +
+  'that this with from your have what when where which they them there their about would could should just like really been were will into than then some more ' +
+  'video videos tiktok parte part foryou foryoupage fypシ parati paratii viral https www').split(' '));
+
+function wordsOf(texts) {
+  const words = texts.flatMap((text) => [...new Set((text.toLowerCase().replace(/https?:\S+|@[\w.]+/g, ' ').match(/\p{L}{4,16}/gu) ?? [])
+    .map((w) => (/^(j[aeio]){2,}j?$|^(ha){2,}h?$/.test(w) ? 'jajaja' : w)))]
+    .filter((w) => !STOP.has(w)));
+  return top(words, 12);
 }
 
 export function computeStats(data, year = 'all') {
@@ -150,6 +167,17 @@ export function computeStats(data, year = 'all') {
     following: d.following.length,
     followers: d.followers.length,
   };
-  stats.character = characterOf(stats);
+  const weekend = weekdays[0] + weekdays[6];
+  stats.weekendShare = watch.length ? weekend / watch.length : 0;
+  stats.earlyShare = watch.length ? hours.slice(5, 10).reduce((a, b) => a + b, 0) / watch.length : 0;
+  const traits = traitsOf(stats);
+  stats.character = traits[0][1] >= 1 ? traits[0][0] : 'calm';
+  stats.second = traits[0][1] >= 1 ? traits[1][0] : 'calm';
+
+  // Titles of the videos watched, when TikTok includes them; otherwise the
+  // words the person typed themselves.
+  const titles = watch.map((w) => w.text).filter(Boolean);
+  stats.wordsFrom = titles.length ? 'videos' : 'yours';
+  stats.words = wordsOf(titles.length ? titles : [...d.searches, ...d.comments].map((x) => x.text));
   return stats;
 }

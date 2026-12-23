@@ -7,7 +7,7 @@ export function demoExport(year = new Date().getFullYear()) {
   const stamp = (t) => new Date(t).toISOString().slice(0, 19).replace('T', ' ');
 
   const watch = [], likes = [], comments = [], searches = [], shares = [], favorites = [];
-  const comment = ['jajaja no puedo 😂', 'te amo 🥹❤', 'esto es brutal 🔥', 'me representa 💀', 'qué lindo 🥰', 'jajajaja xd', 'ay no, qué triste 🥺'];
+  const comment = ['jajaja no puedo 😂', 'te amo 🥹❤', 'esto es brutal 🔥', 'me representa 💀', 'qué lindo 🥰', 'jajajaja xd', 'ay no, qué triste 🥺', 'necesito la receta', 'temazo 🔥', 'literalmente yo 😂'];
   const search = ['receta fácil', 'outfits', 'gatos', 'gatos', 'gatos', 'cómo dormir rápido', 'rutina gym', 'rutina gym', 'finales explicados'];
 
   for (let day = 0; day < 350; day++) {

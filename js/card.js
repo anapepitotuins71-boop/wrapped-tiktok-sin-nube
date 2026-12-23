@@ -1,58 +1,65 @@
-// The shareable picture, drawn on a canvas in the browser. It deliberately
-// leaves out searches, comments, links and names.
-import { formatters } from './slides.js';
+// The shareable picture, drawn in the browser. It deliberately leaves out
+// searches, comments, words, links and names.
+import { draw } from './gl.js';
+import { formatters, emblem } from './slides.js';
+import { voice } from './voice.js';
 
 export async function drawCard(s, t) {
-  await Promise.all(['900 100px Flex', '500 40px Flex'].map((font) => document.fonts.load(font)));
+  await Promise.all(['1000 100px Flex', '600 40px Flex'].map((font) => document.fonts.load(font)));
   const f = formatters(t);
+  const v = voice(s, t, f);
   const canvas = Object.assign(document.createElement('canvas'), { width: 1080, height: 1920 });
   const c = canvas.getContext('2d');
 
-  c.fillStyle = '#ff4a1c';
+  c.fillStyle = '#0b0a0c';
   c.fillRect(0, 0, 1080, 1920);
-  c.fillStyle = '#cdf545';
-  c.beginPath();
-  for (let i = 0; i < 32; i++) {
-    const r = i % 2 ? 250 : 420;
-    const a = (i / 32) * Math.PI * 2;
-    c.lineTo(960 + r * Math.cos(a), 150 + r * Math.sin(a));
-  }
-  c.fill();
+  draw(c, 1080, 1920, {
+    pattern: 'bands', colors: ['#0b0a0c', '#ff3d14', '#ff9ac8', '#f7ead6'], fade: [0.42, 0.62], ...emblem(s.character, [0.02, 0.38, 0.44]),
+  }, 3.1, 0);
 
-  const write = (text, x, y, size, { weight = 900, color = '#141210', width = 920, stretch = 'condensed' } = {}) => {
-    c.fillStyle = color;
+  c.fillStyle = '#fff4e2';
+  const measure = (text, size, width, weight = 1000) => {
     let px = size;
-    do {
+    for (; px > 18; px -= 3) {
       c.font = `${weight} ${px}px Flex, sans-serif`;
-      if ('fontStretch' in c) c.fontStretch = stretch;
-      px -= 4;
-    } while (c.measureText(text).width > width && px > 20);
+      if (c.measureText(text).width <= width) break;
+    }
+    return px;
+  };
+  const write = (text, x, y, size, width, { weight = 1000, stretch = 'ultra-condensed', align = 'left' } = {}) => {
+    c.textAlign = align;
+    if ('fontStretch' in c) c.fontStretch = stretch;
+    const px = measure(text, size, width, weight);
     c.fillText(text, x, y);
+    return px;
   };
 
-  write(t.card.title(s.year === 'all' ? null : s.year), 80, 300, 190, { width: 640 });
-  write(t.characters[s.character][0], 80, 640, 170);
-  write(t.characters[s.character][1], 80, 730, 44, { weight: 600, stretch: 'normal' });
+  write(t.card.title(s.year === 'all' ? null : s.year), 76, 1108, 60, 900, { weight: 700, stretch: 'normal' });
+  // The character's name, broken over two lines when it is long.
+  const words = v.name.split(' ');
+  const lines = words.length > 1 ? [words[0], words.slice(1).join(' ')] : words;
+  let y = 1130;
+  for (const line of lines) y += write(line, 70, y + 176, 220, 940) * 0.84;
 
-  const tiles = [
-    [f.num(s.videos), t.card.videos],
-    [f.num(Math.round(s.minutes / 60)), t.card.hours],
-    [f.num(s.likes), t.card.likes],
-    [f.num(s.streak), t.card.streak],
+  const facts = [
+    [f.num(s.videos), t.card.videos], [f.num(Math.round(s.minutes / 60)), t.card.hours],
+    [f.num(s.likes), t.card.likes], [f.num(s.streak), t.card.streak],
   ];
-  tiles.forEach(([value, label], i) => {
-    const x = 80 + (i % 2) * 470;
-    const y = 850 + Math.floor(i / 2) * 340;
-    c.fillStyle = '#fff3dc';
-    c.beginPath();
-    c.roundRect(x, y, 450, 320, 40);
-    c.fill();
-    write(value, x + 40, y + 200, 170, { width: 370, stretch: 'extra-condensed' });
-    write(label, x + 40, y + 270, 46, { weight: 700, width: 370, stretch: 'normal' });
+  c.strokeStyle = 'rgba(255,244,226,.4)';
+  c.lineWidth = 2;
+  c.beginPath();
+  c.moveTo(76, 1590);
+  c.lineTo(1004, 1590);
+  c.stroke();
+  // One size for the four numbers: the one the longest needs.
+  if ('fontStretch' in c) c.fontStretch = 'ultra-condensed';
+  const size = Math.min(...facts.map(([value]) => measure(value, 110, 212)));
+  facts.forEach(([value, label], i) => {
+    const x = 76 + i * 236;
+    write(value, x, 1700, size, 212);
+    write(label, x, 1750, 32, 212, { weight: 600, stretch: 'normal' });
   });
-
-  if (s.videos) write(`${t.card.hour}: ${f.time(new Date(2000, 0, 1, s.peakHour).getTime())}`, 80, 1660, 90);
-  write(t.card.foot, 80, 1840, 40, { weight: 600, stretch: 'normal' });
+  write(t.card.foot, 76, 1850, 30, 920, { weight: 500, stretch: 'normal' });
 
   return new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
 }
