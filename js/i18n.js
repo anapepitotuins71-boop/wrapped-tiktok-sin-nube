@@ -1,5 +1,8 @@
 const es = {
   locale: 'es',
+  receipt: ['TU MARATÓN', 'videos seguidos', 'duración', 'fecha', '*** gracias por no parar ***'],
+  sent: ['mira esto 👀', 'enviado'],
+  moodNames: { laugh: 'risas', love: 'cariño', hype: 'aplausos', sad: 'penas', angry: 'enfados' },
   sound: ['Silenciar música', 'Activar música'],
   feel: { intro: 'Ponte cómodo.', videos: 'Empecemos suave.', time: 'Respira hondo.', clock: 'Cuando bajó el ruido…', marathon: '¿Te acuerdas de aquella vez?', busiest: 'Un día que no fue cualquiera.', first: 'Volvamos al principio.', hearts: 'Aquí se te ablandó algo.', mood: 'Y no te quedaste callado.', searches: 'Lo que no te podías aguantar.', shares: 'No lo viviste en soledad.', months: 'Tu año tuvo ritmo.', end: 'Gracias por mirarte con cariño.' },
   still: ['Pausar animaciones', 'Reanudar animaciones'],
@@ -39,12 +42,15 @@ const es = {
     calm: ['Paseo tranquilo', 'Miras, sonríes y sigues con tu vida. Raro y bonito.'],
   },
   card: { title: (y) => (y ? `Mi ${y}` : 'Mi historia'), videos: 'videos', hours: 'horas aprox.', likes: 'me gusta', streak: 'días de racha', hour: 'mi hora', foot: 'Hecho en mi navegador, sin subir nada' },
-  end: ['Ese fue tu año', 'Guardar imagen', 'Compartir', 'Guardar resumen (JSON)', 'Ver otra vez', 'Borrar y salir', 'Solo se guarda lo que tú descargues. La imagen no incluye búsquedas ni comentarios; el resumen JSON sí lleva tus búsquedas más repetidas.'],
+  end: ['Ese fue tu año', 'Guardar imagen', 'Compartir', 'Resumen (JSON)', 'Ver otra vez', 'Borrar y salir', 'La imagen no lleva búsquedas ni comentarios. El JSON sí trae tus búsquedas más repetidas.'],
   demoNote: 'Ejemplo con datos inventados',
 };
 
 const en = {
   locale: 'en',
+  receipt: ['YOUR MARATHON', 'videos in a row', 'length', 'date', '*** thanks for not stopping ***'],
+  sent: ['look at this 👀', 'sent'],
+  moodNames: { laugh: 'laughs', love: 'love', hype: 'cheers', sad: 'sorrows', angry: 'rants' },
   sound: ['Mute music', 'Unmute music'],
   feel: { intro: 'Get comfortable.', videos: 'Let’s start gently.', time: 'Deep breath.', clock: 'When the noise died down…', marathon: 'Remember that one time?', busiest: 'Not just any day.', first: 'Back to the beginning.', hearts: 'Something softened here.', mood: 'And you did not stay quiet.', searches: 'What you just had to know.', shares: 'You did not live it alone.', months: 'Your year had a rhythm.', end: 'Thanks for looking at yourself kindly.' },
   still: ['Pause animations', 'Resume animations'],
@@ -84,7 +90,7 @@ const en = {
     calm: ['Easy stroll', 'You look, you smile, you get on with life. Rare and lovely.'],
   },
   card: { title: (y) => (y ? `My ${y}` : 'My story'), videos: 'videos', hours: 'hours approx.', likes: 'likes', streak: 'day streak', hour: 'my hour', foot: 'Made in my browser, nothing uploaded' },
-  end: ['That was your year', 'Save image', 'Share', 'Save summary (JSON)', 'Play again', 'Erase and exit', 'Only what you download is kept. The image leaves out searches and comments; the JSON summary does include your top searches.'],
+  end: ['That was your year', 'Save image', 'Share', 'Summary (JSON)', 'Play again', 'Erase and exit', 'The image has no searches or comments. The JSON does include your top searches.'],
   demoNote: 'Example with made-up data',
 };
 

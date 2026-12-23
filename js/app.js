@@ -4,7 +4,7 @@ import { demoExport } from './demo.js';
 import { buildSlides, renderSlide, h } from './slides.js';
 import { drawCard } from './card.js';
 import { languages, pageEn } from './i18n.js';
-import { fillRibbons, popOnScroll, tiltPhones } from './motion.js';
+import { fillRibbons, popOnScroll, tiltPhones, lean } from './motion.js';
 import { splitWords } from './slides.js';
 import { artCanvas } from './art.js';
 import { sound } from './sound.js';
@@ -55,7 +55,15 @@ let previewTimer;
 function startPreview() {
   clearInterval(previewTimer);
   const demo = normalize([demoExport(new Date().getFullYear())]);
-  const list = buildSlides(computeStats(demo, years(demo)[0]), t(), () => []).slice(1, -2);
+  const totals = computeStats(demo, years(demo)[0]);
+  const list = buildSlides(totals, t(), () => []).slice(1, -2);
+  const number = new Intl.NumberFormat(t().locale, { useGrouping: 'always' });
+  const chips = [
+    `${number.format(totals.videos)} ${t().card.videos}`,
+    t().characters[totals.character][0],
+    `${totals.streak} ${t().card.streak}`,
+  ];
+  document.querySelectorAll('.chip').forEach((chip, n) => { chip.textContent = chips[n]; });
   const screens = [...document.querySelectorAll('.deck .stage')];
   let i = 0;
   const show = (stage, slide) => {
@@ -126,7 +134,6 @@ function go(to) {
   elapsed = 0;
   const stage = $('stage');
   const node = renderSlide(slides[index]);
-  node.classList.add(`enter-${index % 4}`);
   if (isDemo) node.append(h('p', { class: 'demo-note', text: t().demoNote }));
   stage.append(node);
   countUp(node, slides[index].countdown);
@@ -194,9 +201,16 @@ function ending() {
     const { first, ...rest } = stats;
     save(new Blob([JSON.stringify(rest, null, 2)], { type: 'application/json' }), `${name}.json`);
   };
+  const number = new Intl.NumberFormat(t().locale, { useGrouping: 'always' });
+  const tile = (value, label) => h('p', {}, h('b', { text: number.format(value) }), h('span', { text: label }));
   return [
     h('h2', { class: 'title', text: heading }),
-    h('p', { class: 'big name', text: t().characters[stats.character][0] }),
+    h('p', { class: 'farewell', text: t().characters[stats.character][0] }),
+    h('div', { class: 'bento' },
+      tile(stats.videos, t().card.videos),
+      tile(Math.round(stats.minutes / 60), t().card.hours),
+      tile(stats.likes, t().card.likes),
+      tile(stats.streak, t().card.streak)),
     h('div', { class: 'stack' },
       button(image, async () => save(await drawCard(stats, t()), `${name}.png`), 'btn btn-solid'),
       canShare ? button(share, async () => {
@@ -282,6 +296,8 @@ addEventListener('drop', (e) => {
 
 applyLanguage();
 popOnScroll();
-document.querySelector('.hero').prepend(artCanvas('blobs', ['#1d1a2b', '#08070a'], ['#2340ff', '#ff4a1c']));
+document.querySelector('.hero').prepend(artCanvas('blobs', ['#1d1a2b', '#08070a'], ['#2340ff', '#ff4a1c'], 'hero'));
+document.querySelectorAll('.how li, .lists > div').forEach((card) => lean(card, 14));
+lean($('player').querySelector('.shell'), 7);
 tiltPhones(document.querySelector('.hero'), document.querySelector('.deck'));
 requestAnimationFrame((now) => { last = now; tick(now); });

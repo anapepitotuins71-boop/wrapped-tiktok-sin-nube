@@ -44,3 +44,22 @@ export function tiltPhones(area, deck) {
     deck.style.removeProperty('--ry');
   });
 }
+
+/** Leans an element towards the mouse, like holding a card to the light. */
+export function lean(element, degrees = 10) {
+  if (calm.matches) return;
+  element.addEventListener('pointermove', (e) => {
+    if (e.pointerType !== 'mouse' || document.body.classList.contains('still')) return;
+    const box = element.getBoundingClientRect();
+    const x = (e.clientX - box.left) / box.width;
+    const y = (e.clientY - box.top) / box.height;
+    element.style.setProperty('--tx', `${(0.5 - y) * degrees}deg`);
+    element.style.setProperty('--ty', `${(x - 0.5) * degrees}deg`);
+    element.style.setProperty('--gx', `${x * 100}%`);
+    element.style.setProperty('--gy', `${y * 100}%`);
+  });
+  element.addEventListener('pointerleave', () => {
+    element.style.removeProperty('--tx');
+    element.style.removeProperty('--ty');
+  });
+}
