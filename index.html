@@ -26,7 +26,6 @@
 
   <main id="main">
     <section class="hero">
-      <div class="deco" aria-hidden="true"><i class="d-star"></i><i class="d-ring"></i><i class="d-blob"></i><i class="d-star two"></i></div>
       <div class="hero-copy">
         <h1 data-t="h1">Tu año en TikTok, en historias.</h1>
         <p class="hook" data-t="hook">¿Te da miedo que una web se quede con tus datos solo por darte tu Wrapped de TikTok?</p>
@@ -39,7 +38,11 @@
         <p class="hint" data-t="hint">El .zip o el .json, tal como llega. También puedes soltarlo aquí.</p>
         <p class="status" id="status" role="status"></p>
       </div>
-      <div class="phone" aria-hidden="true"><div class="stage" id="preview"></div></div>
+      <div class="deck" aria-hidden="true">
+        <div class="phone left"><div class="stage"></div></div>
+        <div class="phone mid"><div class="stage"></div></div>
+        <div class="phone right"><div class="stage"></div></div>
+      </div>
     </section>
 
     <div class="ribbons" aria-hidden="true"><div class="ribbon"></div><div class="ribbon"></div></div>
@@ -86,12 +89,13 @@
   </footer>
 
   <dialog id="player" aria-label="Wrapped">
-    <div class="shell">
+    <div class="shell" tabindex="-1" autofocus>
       <div class="chrome">
         <div class="bars" id="bars"></div>
         <div class="controls">
           <select id="year" aria-label="Año"></select>
           <span class="spacer"></span>
+          <button type="button" id="sound" aria-label="Silenciar música" aria-pressed="false">♪</button>
           <button type="button" id="prev" aria-label="Anterior">‹</button>
           <button type="button" id="pause" aria-label="Pausa" aria-pressed="false">❚❚</button>
           <button type="button" id="next" aria-label="Siguiente">›</button>

@@ -1,6 +1,6 @@
 // One function per story. Everything from the user's file goes in with
 // textContent, never as HTML.
-const SVG = 'http://www.w3.org/2000/svg';
+import { artCanvas } from './art.js';
 
 export function h(tag, props = {}, ...children) {
   const node = document.createElement(tag);
@@ -13,21 +13,15 @@ export function h(tag, props = {}, ...children) {
   return node;
 }
 
-function shape(kind) {
-  if (!kind.startsWith('burst')) return h('div', { class: `shape ${kind}`, 'aria-hidden': 'true' });
-  const svg = document.createElementNS(SVG, 'svg');
-  svg.setAttribute('viewBox', '-50 -50 100 100');
-  svg.setAttribute('class', `shape ${kind}`);
-  svg.setAttribute('aria-hidden', 'true');
-  const star = document.createElementNS(SVG, 'polygon');
-  const points = Array.from({ length: 32 }, (_, i) => {
-    const r = i % 2 ? 30 : 50;
-    const a = (i / 32) * Math.PI * 2;
-    return `${(r * Math.cos(a)).toFixed(2)},${(r * Math.sin(a)).toFixed(2)}`;
-  });
-  star.setAttribute('points', points.join(' '));
-  svg.append(star);
-  return svg;
+/** Wraps each word so it can arrive on its own. */
+export function splitWords(node) {
+  const words = node.textContent.trim().split(/\s+/);
+  node.setAttribute('aria-label', words.join(' '));
+  node.replaceChildren(...words.flatMap((word, i) => {
+    const span = h('span', { class: 'word', 'aria-hidden': 'true', text: word });
+    span.style.setProperty('--w', i);
+    return [span, ' '];
+  }));
 }
 
 const p = (cls, text) => h('p', { class: cls, text });
@@ -63,120 +57,129 @@ export function formatters(t) {
   };
 }
 
-// colours: background, text, accent shape
+// top colour, bottom colour, text, and the two colours of the moving art
 const look = {
-  tomato: ['#ff4a1c', '#141210', '#cdf545'],
-  acid: ['#cdf545', '#141210', '#ff90c2'],
-  cobalt: ['#2340ff', '#ffffff', '#ff4a1c'],
-  pink: ['#ff90c2', '#141210', '#ff4a1c'],
-  sun: ['#ffc400', '#141210', '#2340ff'],
-  ink: ['#141210', '#fff3dc', '#2340ff'],
-  green: ['#00a36c', '#141210', '#ffc400'],
-  cream: ['#fff3dc', '#141210', '#ff4a1c'],
+  tomato: { ground: ['#ff5a1f', '#e8231a'], text: '#fff6e6', art: ['#cdf545', '#141210'] },
+  acid: { ground: ['#e4ff5c', '#9fe03a'], text: '#141210', art: ['#ff5fa8', '#2340ff'] },
+  cobalt: { ground: ['#2f4cff', '#0b1a8f'], text: '#ffffff', art: ['#ff4a1c', '#ff90c2'] },
+  pink: { ground: ['#ffa3cf', '#ff5f95'], text: '#1c0a10', art: ['#ff4a1c', '#ffd23a'] },
+  sun: { ground: ['#ffd21f', '#ff8a00'], text: '#141210', art: ['#2340ff', '#ff4a1c'] },
+  ink: { ground: ['#1d1a2b', '#08070a'], text: '#fff3dc', art: ['#2340ff', '#ff4a1c'] },
+  green: { ground: ['#10d98a', '#00805a'], text: '#06150f', art: ['#ffc400', '#cdf545'] },
+  cream: { ground: ['#fff6e4', '#ffd9b0'], text: '#141210', art: ['#ff4a1c', '#ff90c2'] },
 };
 
-/** Returns [{ look, shape, nodes: () => [...] }], skipping stories without data. */
+/** Returns the list of stories, skipping the ones without data. */
 export function buildSlides(s, t, ending) {
   const f = formatters(t);
-  const counter = (cls, value) => h('p', { class: cls, 'data-count': value, text: f.num(value) });
   const year = s.year === 'all' ? null : s.year;
+  const counter = (cls, value) => h('p', { class: cls, 'data-count': value, text: f.num(value) });
   const slides = [];
-  const add = (colors, decor, nodes, extra = {}) => slides.push({ colors: look[colors], decor, nodes, ...extra });
+  const add = (id, colors, scene, mood, nodes, extra = {}) =>
+    slides.push({ id, look: look[colors], scene, mood, nodes, feel: t.feel[id], ...extra });
   const [introTitle, introText, introHint] = t.intro(year);
 
-  add('tomato', 'burst', () => [h('h2', { class: 'big', text: introTitle }), p('kicker', introText), p('small', introHint)]);
+  add('intro', 'tomato', 'burst', 'bright', () => [h('h2', { class: 'big', text: introTitle }), p('kicker', introText), p('small', introHint)]);
 
   if (s.videos) {
-    add('cobalt', 'rings', () => [title(t.videos[0]), counter('mega', s.videos), p('kicker', t.videos[1]), p('text', t.videos[2](f.num(s.perDay)))]);
+    add('videos', 'cobalt', 'rings', 'bright', () => [title(t.videos[0]), counter('mega', s.videos), p('kicker', t.videos[1]), p('text', t.videos[2](f.num(s.perDay)))]);
     const hours = Math.round(s.minutes / 60);
-    add('acid', 'blob', () => [
+    add('time', 'acid', 'blobs', 'bright', () => [
       title(t.time[0]), counter('mega', hours), p('kicker', t.time[1]),
       p('sticker', hours >= 48 ? t.time[2](f.num(Math.round(hours / 24))) : t.time[3](f.num(s.activeDays))),
       p('small', t.time[4]),
     ]);
-    add('ink', 'burst low', () => [
+    add('clock', 'ink', 'waves', 'night', () => [
       title(t.clock[0]), h('p', { class: 'big', text: f.time(new Date(2000, 0, 1, s.peakHour).getTime()) }),
       ...chart(s.hours, s.peakHour, [0, 6, 12, 18, 23].map(f.hour)),
       p('text', s.nightShare >= 0.15 ? t.clock[1](Math.round(s.nightShare * 100)) : t.clock[2]),
     ]);
-    add('pink', 'stripes', () => [
+    add('marathon', 'pink', 'bars', 'hype', () => [
       title(t.marathon[0]), h('p', { class: 'big', text: f.span(s.longest.seconds) }),
       p('kicker', t.marathon[1](f.num(s.longest.videos), f.day(s.longest.start))), p('text', t.marathon[2]),
     ]);
     const busiest = new Date(`${s.busiest.day}T12:00:00`).getTime();
-    add('sun', 'rings', () => [title(t.busiest[0]), h('p', { class: 'big', text: f.day(busiest) }), p('kicker', t.busiest[1](f.num(s.busiest.videos))), p('sticker', t.busiest[2](s.streak))]);
-    add('cream', 'blob', () => {
+    add('busiest', 'sun', 'tunnel', 'hype', () => [title(t.busiest[0]), h('p', { class: 'big', text: f.day(busiest) }), p('kicker', t.busiest[1](f.num(s.busiest.videos))), p('sticker', t.busiest[2](s.streak))]);
+    add('first', 'cream', 'blobs', 'tender', () => {
       const link = /^https:\/\/(www\.)?tiktok(v)?\.com\//.test(s.first.link)
         ? h('a', { class: 'btn', href: s.first.link, target: '_blank', rel: 'noopener noreferrer', text: t.first[2] }) : null;
       return [title(t.first[0]), h('p', { class: 'big', text: f.day(s.first.t) }), p('kicker', t.first[1](f.time(s.first.t))), link && h('div', {}, link)];
     });
   }
   if (s.likes) {
-    add('tomato', 'burst', () => [
+    add('hearts', 'tomato', 'burst', 'tender', () => [
       title(t.hearts[0]), counter('mega', s.likes), p('kicker', t.hearts[1]),
       s.likeRate > 0 && s.likeRate <= 0.5 ? p('text', t.hearts[2](f.num(Math.round(1 / s.likeRate)))) : null,
       s.favorites ? p('sticker', t.hearts[3](f.num(s.favorites))) : null,
     ]);
   }
   if (s.comments) {
-    add('green', 'blob', () => [
+    add('mood', 'green', 'waves', 'bright', () => [
       title(t.mood[0]), s.emojis.length ? p('emojis', s.emojis.map((e) => `${e.value}\uFE0F`).join(' ')) : null,
       p('kicker', t.mood[1][s.moods[0]?.mood ?? 'none']), p('small', t.mood[2](f.num(s.comments))),
     ]);
   }
   if (s.topSearches.length) {
-    add('cobalt', 'stripes', () => [
+    add('searches', 'cobalt', 'bars', 'night', () => [
       title(t.searches[0]),
       h('ol', { class: 'rank' }, ...s.topSearches.map((x, i) => h('li', {}, h('b', { text: String(i + 1) }), h('span', { text: x.value })))),
       p('text', t.searches[1](f.num(s.searches))),
     ]);
   }
   if (s.shares) {
-    add('pink', 'burst low', () => [
+    add('shares', 'pink', 'rings', 'tender', () => [
       title(t.shares[0]), counter('mega', s.shares), p('kicker', t.shares[1]),
       s.shareMethod ? p('sticker', t.shares[2](s.shareMethod)) : null, p('text', t.shares[3]),
     ]);
   }
   if (s.videos) {
-    add('acid', 'rings', () => [
+    add('months', 'acid', 'tunnel', 'hype', () => [
       title(t.months[0]), ...chart(s.months, s.peakMonth, [0, 3, 6, 9, 11].map((m) => f.month(m).slice(0, 3))),
       p('kicker', t.months[1](f.month(s.peakMonth))),
     ]);
   }
   const [name, line] = t.characters[s.character];
-  add('ink', 'burst', () => [p('kicker', t.reveal), h('h2', { class: 'big name', text: name }), p('text', line)], { confetti: true, seconds: 8 });
-  add('sun', 'blob', () => ending(), { last: true });
+  add('reveal', 'ink', 'tunnel', 'hype', () => [p('kicker', t.reveal), h('h2', { class: 'big name', text: name }), p('text', line)], { confetti: true, countdown: 1.9, seconds: 9 });
+  add('end', 'sun', 'blobs', 'bright', () => ending(), { last: true });
   return slides;
 }
 
 export function renderSlide(slide) {
-  const [bg, fg, accent] = slide.colors;
-  const content = h('div', { class: 'content' }, ...slide.nodes().filter(Boolean));
+  const { ground, text, art } = slide.look;
+  const feel = slide.feel ? p('feel', slide.feel) : null;
+  const content = h('div', { class: 'content' }, feel, ...slide.nodes().filter(Boolean));
+  content.querySelectorAll('h2').forEach(splitWords);
   [...content.children].forEach((child, i) => child.style.setProperty('--i', i));
-  const node = h('div', { class: 'slide' }, shape(slide.decor), content);
-  const word = content.querySelector('.mega')?.dataset.count;
-  if (word) {
-    if (content.querySelector('.mega').textContent.length > 6) content.querySelector('.mega').classList.add('long');
+  const node = h('div', { class: 'slide' }, artCanvas(slide.scene, ground, art), content);
+  node.style.setProperty('--bg', ground[0]);
+  node.style.setProperty('--fg', text);
+  node.style.setProperty('--accent', art[0]);
+
+  const mega = content.querySelector('.mega');
+  if (mega) {
+    if (mega.textContent.length > 6) mega.classList.add('long');
     const echo = h('div', { class: 'echo', 'aria-hidden': 'true' },
-      ...Array.from({ length: 7 }, (_, i) => {
-        const row = h('p', { text: Array(6).fill(content.querySelector('.mega').textContent).join(' ✳ ') });
-        row.style.setProperty('--n', i);
-        return row;
-      }));
-    node.prepend(echo);
+      ...Array.from({ length: 7 }, () => h('p', { text: Array(6).fill(mega.textContent).join(' ✳ ') })));
+    content.before(echo);
   }
-  node.style.setProperty('--bg', bg);
-  node.style.setProperty('--fg', fg);
-  node.style.setProperty('--accent', accent);
+  const wait = slide.countdown ?? 0;
+  if (wait) {
+    node.style.setProperty('--base', `${wait}s`);
+    node.append(h('div', { class: 'countdown', 'aria-hidden': 'true' }, ...['3', '2', '1'].map((n, i) => {
+      const digit = h('b', { text: n });
+      digit.style.setProperty('--n', i);
+      return digit;
+    })));
+  }
   if (slide.confetti) {
     const colors = ['#ff4a1c', '#cdf545', '#2340ff', '#ff90c2', '#ffc400'];
-    for (let i = 0; i < 46; i++) {
+    for (let i = 0; i < 90; i++) {
       const bit = h('i', { class: 'confetti', 'aria-hidden': 'true' });
       bit.style.setProperty('--x', `${Math.random() * 100}%`);
       bit.style.setProperty('--c', colors[i % colors.length]);
-      bit.style.setProperty('--d', `${2.4 + Math.random() * 2}s`);
-      bit.style.setProperty('--w', `${0.8 + Math.random() * 1.4}s`);
-      bit.style.setProperty('--drift', `${Math.random() * 30 - 15}cqw`);
+      bit.style.setProperty('--d', `${2.2 + Math.random() * 2.4}s`);
+      bit.style.setProperty('--w', `${wait + Math.random() * 1.2}s`);
+      bit.style.setProperty('--drift', `${Math.random() * 40 - 20}cqw`);
       node.append(bit);
     }
   }

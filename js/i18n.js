@@ -1,5 +1,7 @@
 const es = {
   locale: 'es',
+  sound: ['Silenciar música', 'Activar música'],
+  feel: { intro: 'Ponte cómodo.', videos: 'Empecemos suave.', time: 'Respira hondo.', clock: 'Cuando bajó el ruido…', marathon: '¿Te acuerdas de aquella vez?', busiest: 'Un día que no fue cualquiera.', first: 'Volvamos al principio.', hearts: 'Aquí se te ablandó algo.', mood: 'Y no te quedaste callado.', searches: 'Lo que no te podías aguantar.', shares: 'No lo viviste en soledad.', months: 'Tu año tuvo ritmo.', end: 'Gracias por mirarte con cariño.' },
   still: ['Pausar animaciones', 'Reanudar animaciones'],
   ribbons: [['tus videos', 'tus horas', 'tus me gusta', 'tu racha'], ['búho de madrugada', 'maratonista', 'dedo veloz', 'corazón fácil']],
   page: { other: 'English', title: 'Tu año en TikTok, en historias · sin subir nada' },
@@ -43,6 +45,8 @@ const es = {
 
 const en = {
   locale: 'en',
+  sound: ['Mute music', 'Unmute music'],
+  feel: { intro: 'Get comfortable.', videos: 'Let’s start gently.', time: 'Deep breath.', clock: 'When the noise died down…', marathon: 'Remember that one time?', busiest: 'Not just any day.', first: 'Back to the beginning.', hearts: 'Something softened here.', mood: 'And you did not stay quiet.', searches: 'What you just had to know.', shares: 'You did not live it alone.', months: 'Your year had a rhythm.', end: 'Thanks for looking at yourself kindly.' },
   still: ['Pause animations', 'Resume animations'],
   ribbons: [['your videos', 'your hours', 'your likes', 'your streak'], ['night owl', 'marathoner', 'fast thumb', 'easy heart']],
   page: { other: 'Español', title: 'Your year on TikTok, as stories · nothing uploaded' },

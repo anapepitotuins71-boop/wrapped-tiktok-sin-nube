@@ -4,16 +4,6 @@ import { h } from './slides.js';
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
-export function splitHeadline(node) {
-  const words = node.textContent.trim().split(/\s+/);
-  node.setAttribute('aria-label', words.join(' '));
-  node.replaceChildren(...words.flatMap((word, i) => {
-    const span = h('span', { class: 'word', 'aria-hidden': 'true', text: word });
-    span.style.setProperty('--i', i);
-    return [span, ' '];
-  }));
-}
-
 export function fillRibbons(groups) {
   document.querySelectorAll('.ribbon').forEach((ribbon, i) => {
     const words = groups[i % groups.length];
@@ -37,5 +27,20 @@ export function popOnScroll() {
   items.forEach((item, i) => {
     item.style.setProperty('--i', i % 4);
     seen.observe(item);
+  });
+}
+
+/** The three phones lean towards the pointer. */
+export function tiltPhones(area, deck) {
+  if (calm.matches) return;
+  area.addEventListener('pointermove', (e) => {
+    if (e.pointerType !== 'mouse' || document.body.classList.contains('still')) return;
+    const box = area.getBoundingClientRect();
+    deck.style.setProperty('--rx', `${((e.clientY - box.top) / box.height - 0.5) * -12}deg`);
+    deck.style.setProperty('--ry', `${((e.clientX - box.left) / box.width - 0.5) * 22}deg`);
+  });
+  area.addEventListener('pointerleave', () => {
+    deck.style.removeProperty('--rx');
+    deck.style.removeProperty('--ry');
   });
 }

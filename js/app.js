@@ -4,7 +4,10 @@ import { demoExport } from './demo.js';
 import { buildSlides, renderSlide, h } from './slides.js';
 import { drawCard } from './card.js';
 import { languages, pageEn } from './i18n.js';
-import { splitHeadline, fillRibbons, popOnScroll } from './motion.js';
+import { fillRibbons, popOnScroll, tiltPhones } from './motion.js';
+import { splitWords } from './slides.js';
+import { artCanvas } from './art.js';
+import { sound } from './sound.js';
 
 const $ = (id) => document.getElementById(id);
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -21,6 +24,7 @@ let held = false;
 let isDemo = false;
 let last = 0;
 let still = false;
+let muted = false;
 
 const t = () => languages[lang];
 
@@ -39,35 +43,43 @@ function applyLanguage() {
     const items = lang === 'en' ? pageEn[list.dataset.list] : spanish.get(list);
     list.replaceChildren(...items.map((text) => h('li', { text })));
   }
-  splitHeadline(document.querySelector('h1'));
+  splitWords(document.querySelector('h1'));
+  $('sound').setAttribute('aria-label', t().sound[muted ? 1 : 0]);
   fillRibbons(t().ribbons);
   $('still').setAttribute('aria-label', t().still[still ? 1 : 0]);
   startPreview();
 }
 
-/* ---------- the little phone on the landing page ---------- */
+/* ---------- the three phones on the landing page ---------- */
 let previewTimer;
 function startPreview() {
   clearInterval(previewTimer);
   const demo = normalize([demoExport(new Date().getFullYear())]);
-  const list = buildSlides(computeStats(demo, years(demo)[0]), t(), () => []).slice(1, -1);
+  const list = buildSlides(computeStats(demo, years(demo)[0]), t(), () => []).slice(1, -2);
+  const screens = [...document.querySelectorAll('.deck .stage')];
   let i = 0;
-  const show = () => {
-    const stage = $('preview');
-    const node = renderSlide(list[i++ % list.length]);
+  const show = (stage, slide) => {
+    const node = renderSlide(slide);
     node.inert = true;
     stage.append(node);
     countUp(node);
     while (stage.children.length > 2) stage.firstChild.remove();
   };
-  show();
-  if (!calm.matches) previewTimer = setInterval(() => { if (!still && !document.hidden && !$('player').open) show(); }, 3800);
+  screens.forEach((stage, n) => { stage.replaceChildren(); show(stage, list[(i + n * 3) % list.length]); });
+  if (calm.matches) return;
+  previewTimer = setInterval(() => {
+    if (still || document.hidden || $('player').open) return;
+    i++;
+    const n = i % screens.length;
+    show(screens[n], list[(i + n * 3) % list.length]);
+  }, 1700);
 }
 
 /* ---------- loading ---------- */
 async function load(files) {
   if (!files.length) return;
   $('status').textContent = t().reading;
+  sound.start(); // while the click still counts for the browser
   try {
     await new Promise((r) => setTimeout(r, 30)); // let the message paint
     data = await readExport([...files]);
@@ -75,6 +87,7 @@ async function load(files) {
     $('status').textContent = '';
     open();
   } catch (error) {
+    sound.stop();
     $('status').textContent = t().errors[error.message] ?? t().errors.other;
   } finally {
     $('file').value = '';
@@ -116,19 +129,22 @@ function go(to) {
   node.classList.add(`enter-${index % 4}`);
   if (isDemo) node.append(h('p', { class: 'demo-note', text: t().demoNote }));
   stage.append(node);
-  countUp(node);
+  countUp(node, slides[index].countdown);
+  sound.mood(slides[index].mood);
+  if (slides[index].countdown) sound.drumroll(slides[index].countdown);
+  else sound.swoosh();
   // Keep the previous story underneath while the new one wipes in.
   while (stage.children.length > 2) stage.firstChild.remove();
   if (stage.children.length === 2) stage.firstChild.inert = true;
   [...$('bars').children].forEach((bar, i) => bar.style.setProperty('--p', i < index ? 1 : 0));
 }
 
-function countUp(root) {
+function countUp(root, wait = 0) {
   if (calm.matches) return;
   const format = new Intl.NumberFormat(t().locale, { useGrouping: 'always' });
   for (const node of root.querySelectorAll('[data-count]')) {
     const target = Number(node.dataset.count);
-    const start = performance.now() + 400;
+    const start = performance.now() + 400 + wait * 1000;
     const step = (now) => {
       const k = Math.min(1, Math.max(0, (now - start) / 1500));
       node.textContent = format.format(Math.round(target * (1 - (1 - k) ** 4)));
@@ -144,6 +160,7 @@ function setPaused(value) {
   $('pause').setAttribute('aria-pressed', String(value));
   $('pause').textContent = value ? '▶' : '❚❚';
   $('stage').classList.toggle('paused', value);
+  sound.pause(value);
 }
 
 function tick(now) {
@@ -197,12 +214,20 @@ function ending() {
 /* ---------- events ---------- */
 $('file').addEventListener('change', (e) => load(e.target.files));
 $('demo').addEventListener('click', () => {
+  sound.start();
   data = normalize([demoExport(new Date().getFullYear())]);
   isDemo = true;
   open();
 });
 $('lang').addEventListener('click', () => { lang = lang === 'es' ? 'en' : 'es'; applyLanguage(); });
 $('year').addEventListener('change', restart);
+$('sound').addEventListener('click', () => {
+  muted = !muted;
+  sound.mute(muted);
+  $('sound').setAttribute('aria-pressed', String(muted));
+  $('sound').setAttribute('aria-label', t().sound[muted ? 1 : 0]);
+  $('sound').textContent = muted ? '♪̸' : '♪';
+});
 $('still').addEventListener('click', () => {
   still = !still;
   document.body.classList.toggle('still', still);
@@ -216,6 +241,7 @@ $('pause').addEventListener('click', () => setPaused(!paused));
 $('close').addEventListener('click', () => $('player').close());
 $('player').addEventListener('close', () => {
   // Forget everything as soon as the player closes.
+  sound.stop();
   data = stats = null;
   slides = [];
   $('stage').replaceChildren();
@@ -256,4 +282,6 @@ addEventListener('drop', (e) => {
 
 applyLanguage();
 popOnScroll();
+document.querySelector('.hero').prepend(artCanvas('blobs', ['#1d1a2b', '#08070a'], ['#2340ff', '#ff4a1c']));
+tiltPhones(document.querySelector('.hero'), document.querySelector('.deck'));
 requestAnimationFrame((now) => { last = now; tick(now); });

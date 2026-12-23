@@ -1,7 +1,7 @@
 # Wrapped de TikTok, sin nube ✳
 
 **¿Te da miedo que una web se quede con tus datos solo por darte tu Wrapped de TikTok?**
-Aquí no entregas nada: tu archivo se abre en tu propio navegador y se convierte en historias animadas.
+Aquí no entregas nada: tu archivo se abre en tu propio navegador y se convierte en historias animadas, con música generada en el momento.
 
 **[Abrir la página](https://anapepitotuins71-boop.github.io/wrapped-tiktok-sin-nube/)** · [English](#english)
 
