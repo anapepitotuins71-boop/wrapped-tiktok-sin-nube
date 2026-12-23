@@ -37,7 +37,7 @@ const es = {
     calm: ['Paseo tranquilo', 'Miras, sonríes y sigues con tu vida. Raro y bonito.'],
   },
   card: { title: (y) => (y ? `Mi ${y}` : 'Mi historia'), videos: 'videos', hours: 'horas aprox.', likes: 'me gusta', streak: 'días de racha', hour: 'mi hora', foot: 'Hecho en mi navegador, sin subir nada' },
-  end: ['Ese fue tu año', 'Guardar imagen', 'Compartir', 'Guardar resumen (JSON)', 'Ver otra vez', 'Borrar y salir', 'Solo se guarda lo que tú descargues. La imagen no incluye búsquedas ni comentarios.'],
+  end: ['Ese fue tu año', 'Guardar imagen', 'Compartir', 'Guardar resumen (JSON)', 'Ver otra vez', 'Borrar y salir', 'Solo se guarda lo que tú descargues. La imagen no incluye búsquedas ni comentarios; el resumen JSON sí lleva tus búsquedas más repetidas.'],
   demoNote: 'Ejemplo con datos inventados',
 };
 
@@ -80,7 +80,7 @@ const en = {
     calm: ['Easy stroll', 'You look, you smile, you get on with life. Rare and lovely.'],
   },
   card: { title: (y) => (y ? `My ${y}` : 'My story'), videos: 'videos', hours: 'hours approx.', likes: 'likes', streak: 'day streak', hour: 'my hour', foot: 'Made in my browser, nothing uploaded' },
-  end: ['That was your year', 'Save image', 'Share', 'Save summary (JSON)', 'Play again', 'Erase and exit', 'Only what you download is kept. The image leaves out searches and comments.'],
+  end: ['That was your year', 'Save image', 'Share', 'Save summary (JSON)', 'Play again', 'Erase and exit', 'Only what you download is kept. The image leaves out searches and comments; the JSON summary does include your top searches.'],
   demoNote: 'Example with made-up data',
 };
 
