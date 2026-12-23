@@ -1,0 +1,259 @@
+import { readExport, normalize } from './parse.js';
+import { computeStats, years } from './stats.js';
+import { demoExport } from './demo.js';
+import { buildSlides, renderSlide, h } from './slides.js';
+import { drawCard } from './card.js';
+import { languages, pageEn } from './i18n.js';
+import { splitHeadline, fillRibbons, popOnScroll } from './motion.js';
+
+const $ = (id) => document.getElementById(id);
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+
+// Nothing is written to disk: the data lives in these variables only.
+let lang = navigator.language?.startsWith('es') ? 'es' : 'en';
+let data = null;
+let stats = null;
+let slides = [];
+let index = 0;
+let elapsed = 0;
+let paused = false;
+let held = false;
+let isDemo = false;
+let last = 0;
+let still = false;
+
+const t = () => languages[lang];
+
+/* ---------- page language ---------- */
+const spanish = new Map();
+function applyLanguage() {
+  document.documentElement.lang = lang;
+  document.title = t().page.title;
+  $('lang').textContent = t().page.other;
+  for (const node of document.querySelectorAll('[data-t]')) {
+    if (!spanish.has(node)) spanish.set(node, node.textContent);
+    node.textContent = lang === 'en' ? pageEn[node.dataset.t] : spanish.get(node);
+  }
+  for (const list of document.querySelectorAll('[data-list]')) {
+    if (!spanish.has(list)) spanish.set(list, [...list.children].map((li) => li.textContent));
+    const items = lang === 'en' ? pageEn[list.dataset.list] : spanish.get(list);
+    list.replaceChildren(...items.map((text) => h('li', { text })));
+  }
+  splitHeadline(document.querySelector('h1'));
+  fillRibbons(t().ribbons);
+  $('still').setAttribute('aria-label', t().still[still ? 1 : 0]);
+  startPreview();
+}
+
+/* ---------- the little phone on the landing page ---------- */
+let previewTimer;
+function startPreview() {
+  clearInterval(previewTimer);
+  const demo = normalize([demoExport(new Date().getFullYear())]);
+  const list = buildSlides(computeStats(demo, years(demo)[0]), t(), () => []).slice(1, -1);
+  let i = 0;
+  const show = () => {
+    const stage = $('preview');
+    const node = renderSlide(list[i++ % list.length]);
+    node.inert = true;
+    stage.append(node);
+    countUp(node);
+    while (stage.children.length > 2) stage.firstChild.remove();
+  };
+  show();
+  if (!calm.matches) previewTimer = setInterval(() => { if (!still && !document.hidden && !$('player').open) show(); }, 3800);
+}
+
+/* ---------- loading ---------- */
+async function load(files) {
+  if (!files.length) return;
+  $('status').textContent = t().reading;
+  try {
+    await new Promise((r) => setTimeout(r, 30)); // let the message paint
+    data = await readExport([...files]);
+    isDemo = false;
+    $('status').textContent = '';
+    open();
+  } catch (error) {
+    $('status').textContent = t().errors[error.message] ?? t().errors.other;
+  } finally {
+    $('file').value = '';
+  }
+}
+
+/* ---------- player ---------- */
+function open() {
+  const available = years(data);
+  const select = $('year');
+  select.replaceChildren(
+    ...available.map((y) => h('option', { value: y, text: String(y) })),
+    h('option', { value: 'all', text: t().all }),
+  );
+  // This year if it is in the file, otherwise the latest one that is.
+  const now = new Date().getFullYear();
+  select.value = String(available.includes(now) ? now : available[0] ?? 'all');
+  select.hidden = available.length < 1;
+  $('player').showModal();
+  restart();
+}
+
+function restart() {
+  const choice = $('year').value;
+  stats = computeStats(data, choice === 'all' || !choice ? 'all' : Number(choice));
+  slides = buildSlides(stats, t(), ending);
+  $('bars').replaceChildren(...slides.map(() => h('i')));
+  setPaused(false);
+  go(0);
+}
+
+function go(to) {
+  const next = Math.max(0, Math.min(slides.length - 1, to));
+  if (to !== next && next === index) return; // already at the first or last story
+  index = next;
+  elapsed = 0;
+  const stage = $('stage');
+  const node = renderSlide(slides[index]);
+  node.classList.add(`enter-${index % 4}`);
+  if (isDemo) node.append(h('p', { class: 'demo-note', text: t().demoNote }));
+  stage.append(node);
+  countUp(node);
+  // Keep the previous story underneath while the new one wipes in.
+  while (stage.children.length > 2) stage.firstChild.remove();
+  if (stage.children.length === 2) stage.firstChild.inert = true;
+  [...$('bars').children].forEach((bar, i) => bar.style.setProperty('--p', i < index ? 1 : 0));
+}
+
+function countUp(root) {
+  if (calm.matches) return;
+  const format = new Intl.NumberFormat(t().locale, { useGrouping: 'always' });
+  for (const node of root.querySelectorAll('[data-count]')) {
+    const target = Number(node.dataset.count);
+    const start = performance.now() + 400;
+    const step = (now) => {
+      const k = Math.min(1, Math.max(0, (now - start) / 1500));
+      node.textContent = format.format(Math.round(target * (1 - (1 - k) ** 4)));
+      if (k < 1 && node.isConnected) requestAnimationFrame(step);
+    };
+    node.textContent = '0';
+    requestAnimationFrame(step);
+  }
+}
+
+function setPaused(value) {
+  paused = value;
+  $('pause').setAttribute('aria-pressed', String(value));
+  $('pause').textContent = value ? '▶' : '❚❚';
+  $('stage').classList.toggle('paused', value);
+}
+
+function tick(now) {
+  const delta = Math.min(100, now - last);
+  last = now;
+  const slide = slides[index];
+  // With reduced motion, the viewer moves through at their own pace.
+  if ($('player').open && slide && !slide.last && !paused && !held && !calm.matches) {
+    elapsed += delta;
+    const duration = (slide.seconds ?? 7) * 1000;
+    $('bars').children[index]?.style.setProperty('--p', Math.min(1, elapsed / duration));
+    if (elapsed >= duration) go(index + 1);
+  }
+  requestAnimationFrame(tick);
+}
+
+/* ---------- ending: downloads ---------- */
+function save(blob, name) {
+  const url = URL.createObjectURL(blob);
+  h('a', { href: url, download: name }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
+function ending() {
+  const [heading, image, share, json, again, erase, note] = t().end;
+  const name = `wrapped-${stats.year}`;
+  const button = (text, onclick, cls = 'btn') => h('button', { type: 'button', class: cls, text, onclick });
+  const canShare = navigator.canShare?.({ files: [new File([], 'a.png', { type: 'image/png' })] });
+  // Summary for the download: totals only, no links and no comment text.
+  const summary = () => {
+    const { first, ...rest } = stats;
+    save(new Blob([JSON.stringify(rest, null, 2)], { type: 'application/json' }), `${name}.json`);
+  };
+  return [
+    h('h2', { class: 'title', text: heading }),
+    h('p', { class: 'big name', text: t().characters[stats.character][0] }),
+    h('div', { class: 'stack' },
+      button(image, async () => save(await drawCard(stats, t()), `${name}.png`), 'btn btn-solid'),
+      canShare ? button(share, async () => {
+        const file = new File([await drawCard(stats, t())], `${name}.png`, { type: 'image/png' });
+        await navigator.share({ files: [file] }).catch(() => {});
+      }) : null,
+      button(json, summary),
+      button(again, () => go(0)),
+      button(erase, () => $('player').close()),
+    ),
+    h('p', { class: 'small', text: note }),
+  ];
+}
+
+/* ---------- events ---------- */
+$('file').addEventListener('change', (e) => load(e.target.files));
+$('demo').addEventListener('click', () => {
+  data = normalize([demoExport(new Date().getFullYear())]);
+  isDemo = true;
+  open();
+});
+$('lang').addEventListener('click', () => { lang = lang === 'es' ? 'en' : 'es'; applyLanguage(); });
+$('year').addEventListener('change', restart);
+$('still').addEventListener('click', () => {
+  still = !still;
+  document.body.classList.toggle('still', still);
+  $('still').setAttribute('aria-pressed', String(still));
+  $('still').setAttribute('aria-label', t().still[still ? 1 : 0]);
+  $('still').textContent = still ? '▶' : '❚❚';
+});
+$('prev').addEventListener('click', () => go(index - 1));
+$('next').addEventListener('click', () => go(index + 1));
+$('pause').addEventListener('click', () => setPaused(!paused));
+$('close').addEventListener('click', () => $('player').close());
+$('player').addEventListener('close', () => {
+  // Forget everything as soon as the player closes.
+  data = stats = null;
+  slides = [];
+  $('stage').replaceChildren();
+});
+$('player').addEventListener('keydown', (e) => {
+  if (e.target.closest('select')) return;
+  if (e.key === 'ArrowRight') go(index + 1);
+  else if (e.key === 'ArrowLeft') go(index - 1);
+  else if (e.key === ' ' && !e.target.closest('button, a')) { e.preventDefault(); setPaused(!paused); }
+});
+
+// Tap to move, hold to pause.
+let pressedAt = 0;
+$('stage').addEventListener('pointerdown', (e) => {
+  if (e.target.closest('a, button')) return;
+  held = true;
+  pressedAt = e.timeStamp;
+  $('stage').classList.add('paused');
+});
+for (const type of ['pointerup', 'pointercancel', 'pointerleave']) {
+  $('stage').addEventListener(type, (e) => {
+    if (!held) return;
+    held = false;
+    $('stage').classList.toggle('paused', paused);
+    if (type !== 'pointerup' || e.timeStamp - pressedAt > 250) return;
+    const box = $('stage').getBoundingClientRect();
+    go(e.clientX - box.left < box.width * 0.3 ? index - 1 : index + 1);
+  });
+}
+
+addEventListener('dragover', (e) => { e.preventDefault(); document.body.classList.add('dragging'); });
+addEventListener('dragleave', (e) => { if (!e.relatedTarget) document.body.classList.remove('dragging'); });
+addEventListener('drop', (e) => {
+  e.preventDefault();
+  document.body.classList.remove('dragging');
+  load(e.dataTransfer.files);
+});
+
+applyLanguage();
+popOnScroll();
+requestAnimationFrame((now) => { last = now; tick(now); });

@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob: data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>Tu año en TikTok, en historias · sin subir nada</title>
+  <meta name="description" content="¿Te da miedo que una web se quede con tus datos solo por darte tu Wrapped de TikTok? Aquí no entregas nada: se lee en tu navegador y el código es abierto.">
+  <meta name="theme-color" content="#ff4a1c">
+  <link rel="icon" href="favicon.svg">
+  <link rel="preload" href="fonts/gsf.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <a class="skip" href="#main" data-t="skip">Saltar al contenido</a>
+  <header class="top">
+    <a class="brand" href="./">sin nube<span aria-hidden="true">✳</span></a>
+    <nav>
+      <a href="#como" data-t="navHow">Conseguir tu archivo</a>
+      <a href="#datos" data-t="navPrivacy">Tus datos</a>
+      <button type="button" class="lang" id="still" aria-pressed="false" aria-label="Pausar animaciones">❚❚</button>
+      <button type="button" class="lang" id="lang">English</button>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="hero">
+      <div class="deco" aria-hidden="true"><i class="d-star"></i><i class="d-ring"></i><i class="d-blob"></i><i class="d-star two"></i></div>
+      <div class="hero-copy">
+        <h1 data-t="h1">Tu año en TikTok, en historias.</h1>
+        <p class="hook" data-t="hook">¿Te da miedo que una web se quede con tus datos solo por darte tu Wrapped de TikTok?</p>
+        <p class="sub" data-t="sub">Aquí no entregas nada: tu archivo se abre en tu propio navegador y se convierte en historias animadas. El código es abierto, puedes comprobarlo.</p>
+        <div class="actions">
+          <label class="btn btn-solid" for="file" data-t="pick">Cargar mi archivo</label>
+          <input id="file" type="file" accept=".zip,.json,application/zip,application/json" multiple>
+          <button type="button" class="btn" id="demo" data-t="demo">Ver un ejemplo</button>
+        </div>
+        <p class="hint" data-t="hint">El .zip o el .json, tal como llega. También puedes soltarlo aquí.</p>
+        <p class="status" id="status" role="status"></p>
+      </div>
+      <div class="phone" aria-hidden="true"><div class="stage" id="preview"></div></div>
+    </section>
+
+    <div class="ribbons" aria-hidden="true"><div class="ribbon"></div><div class="ribbon"></div></div>
+
+    <section class="how" id="como">
+      <h2 class="pop" data-t="howTitle">Cómo pedirle tu archivo a TikTok</h2>
+      <ol>
+        <li class="pop"><h3 data-t="s1t">Abre los ajustes</h3><p data-t="s1">En la app: Perfil, menú ☰, Ajustes y privacidad, Cuenta, Descargar tus datos.</p></li>
+        <li class="pop"><h3 data-t="s2t">Elige JSON</h3><p data-t="s2">En «Solicitar datos» marca todos los datos y el formato JSON. El formato TXT no sirve aquí.</p></li>
+        <li class="pop"><h3 data-t="s3t">Espera el aviso</h3><p data-t="s3">Puede tardar de unas horas a varios días. Vuelve a la pestaña «Descargar datos».</p></li>
+        <li class="pop"><h3 data-t="s4t">Descárgalo pronto</h3><p data-t="s4">El archivo caduca a los 4 días de estar listo. Guarda el .zip y cárgalo aquí sin abrirlo.</p></li>
+      </ol>
+    </section>
+
+    <section class="privacy" id="datos">
+      <h2 class="pop" data-t="privTitle">Qué pasa con tu archivo</h2>
+      <p class="lead" data-t="privLead">Se abre en la memoria de tu navegador. No hay servidor, cuentas ni base de datos, y la página tiene las conexiones de red bloqueadas. Al cerrar la pestaña, desaparece.</p>
+      <div class="lists">
+        <div class="pop">
+          <h3 data-t="readTitle">Lo que se lee</h3>
+          <ul data-list="reads">
+            <li>Fecha y enlace de cada video visto</li>
+            <li>Fechas de tus me gusta, favoritos, publicaciones y seguidos</li>
+            <li>Tus búsquedas y el texto de tus comentarios</li>
+            <li>Con qué app compartiste videos</li>
+          </ul>
+        </div>
+        <div class="pop">
+          <h3 data-t="skipTitle">Lo que nunca se lee</h3>
+          <ul data-list="skips">
+            <li>Mensajes directos</li>
+            <li>Correo, teléfono y fecha de nacimiento</li>
+            <li>Direcciones IP, inicios de sesión y dispositivos</li>
+            <li>Publicidad y actividad fuera de TikTok</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p data-t="foot">Proyecto de código abierto, sin relación con TikTok ni ByteDance. Tipografía Google Sans Flex (OFL).</p>
+    <a href="https://github.com/anapepitotuins71-boop/wrapped-tiktok-sin-nube" rel="noopener" data-t="code">Ver el código en GitHub</a>
+  </footer>
+
+  <dialog id="player" aria-label="Wrapped">
+    <div class="shell">
+      <div class="chrome">
+        <div class="bars" id="bars"></div>
+        <div class="controls">
+          <select id="year" aria-label="Año"></select>
+          <span class="spacer"></span>
+          <button type="button" id="prev" aria-label="Anterior">‹</button>
+          <button type="button" id="pause" aria-label="Pausa" aria-pressed="false">❚❚</button>
+          <button type="button" id="next" aria-label="Siguiente">›</button>
+          <button type="button" id="close" aria-label="Cerrar y borrar">✕</button>
+        </div>
+      </div>
+      <div class="stage" id="stage" aria-live="polite"></div>
+    </div>
+  </dialog>
+
+  <noscript><p>Esta página necesita JavaScript para leer tu archivo en tu propio equipo.</p></noscript>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
